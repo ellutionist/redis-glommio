@@ -113,6 +113,8 @@ hashbrown = { version = "0.16", optional = true }
 
 lru = { version = "0.16", optional = true }
 
+glommio = { git = "ssh://git@github.com/qmtech-hft/glommio.git", branch = "qmtech", optional = true }
+
 [features]
 default = ["acl", "streams", "geospatial", "script", "keep-alive", "num-bigint"]
 acl = []
@@ -137,6 +139,8 @@ smol-native-tls-comp = [
 ]
 smol-rustls-comp = ["smol-comp", "dep:futures-rustls", "tls-rustls"]
 tokio-comp = ["aio", "tokio/net"]
+glommio-comp = ["tokio-comp", "dep:glommio", "tokio-util/compat"]
+glommio-rustls-comp = ["glommio-comp", "dep:futures-rustls", "tokio-rustls-comp"]
 tokio-native-tls-comp = ["tokio-comp", "tls-native-tls", "dep:tokio-native-tls"]
 tokio-rustls-comp = ["tokio-comp", "tls-rustls", "dep:tokio-rustls"]
 connection-manager = [

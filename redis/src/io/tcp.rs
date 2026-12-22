@@ -68,3 +68,24 @@ pub(crate) fn stream_with_settings(
     socket2.set_tcp_user_timeout(settings.user_timeout)?;
     Ok(socket2.into())
 }
+
+#[cfg(feature = "glommio-comp")]
+pub(crate) fn apply_glommio_settings(
+    stream: &glommio::net::TcpStream,
+    settings: &TcpSettings,
+) -> io::Result<()> {
+    use std::os::fd::{AsRawFd, BorrowedFd};
+    fn borrowed_fd(stream: &glommio::net::TcpStream) -> BorrowedFd<'_> {
+        // SAFETY: the descriptor remains open for the lifetime of this stream
+        // borrow, and BorrowedFd never takes ownership or closes it.
+        unsafe { BorrowedFd::borrow_raw(stream.as_raw_fd()) }
+    }
+    let descriptor = borrowed_fd(stream);
+    let socket = socket2::SockRef::from(&descriptor);
+    socket.set_tcp_nodelay(settings.nodelay)?;
+    if let Some(keepalive) = &settings.keepalive {
+        socket.set_tcp_keepalive(keepalive)?;
+    }
+    socket.set_tcp_user_timeout(settings.user_timeout)?;
+    Ok(())
+}

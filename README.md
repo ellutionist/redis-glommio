@@ -1,3 +1,8 @@
+# redis-glommio
+
+Fork of redis-rs **0.32.7** with native executor-local Glommio connections.
+The existing Tokio interfaces remain available. See [Glommio usage and validation](redis/GLOMMIO.md).
+
 # redis-rs
 
 [![Rust](https://github.com/redis-rs/redis-rs/actions/workflows/rust.yml/badge.svg)](https://github.com/redis-rs/redis-rs/actions/workflows/rust.yml)

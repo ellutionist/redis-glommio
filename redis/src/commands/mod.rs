@@ -4068,3 +4068,6 @@ pub fn resp3_hello(connection_info: &RedisConnectionInfo) -> Cmd {
 
     hello_cmd
 }
+
+#[cfg(feature = "glommio-comp")]
+impl<T: crate::aio::LocalConnectionLike> LocalAsyncCommands for T {}

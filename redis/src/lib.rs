@@ -789,3 +789,7 @@ mod tests {
         assert_send::<cluster::ClusterConnection>();
     }
 }
+
+/// Commands for Glommio executor-local connections.
+#[cfg(feature = "glommio-comp")]
+pub use crate::commands::LocalAsyncCommands;

@@ -288,6 +288,24 @@ macro_rules! implement_commands {
             }
         }
 
+        /// Async commands for executor-local connections. Futures need not be Send.
+        #[cfg(feature = "glommio-comp")]
+        pub trait LocalAsyncCommands: crate::aio::LocalConnectionLike + Sized {
+            $(
+                $(#[$attr])*
+                #[inline]
+                #[allow(clippy::extra_unused_lifetimes, clippy::needless_lifetimes)]
+                fn $name<$lifetime, $($tyargs: $ty + $lifetime,)* RV>(
+                    & $lifetime mut self
+                    $(, $argname: $argty)*
+                ) -> impl std::future::Future<Output = crate::RedisResult<RV>> + $lifetime
+                where RV: FromRedisValue,
+                {
+                    async move { ($body).query_local_async(self).await }
+                }
+            )*
+        }
+
         /// Implements common redis commands.
         /// The return types are concrete and opinionated. If you want to choose the return type you should use the `Commands` trait.
         pub trait TypedCommands : ConnectionLike+Sized {

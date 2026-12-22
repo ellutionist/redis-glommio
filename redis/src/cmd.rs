@@ -676,6 +676,16 @@ impl Cmd {
         from_owned_redis_value(val.extract_error()?)
     }
 
+    /// Query an executor-local connection without requiring a Send future.
+    #[cfg(feature = "glommio-comp")]
+    pub async fn query_local_async<T: FromRedisValue>(
+        &self,
+        con: &mut impl crate::aio::LocalConnectionLike,
+    ) -> RedisResult<T> {
+        let val = con.req_packed_command(self).await?;
+        from_owned_redis_value(val.extract_error()?)
+    }
+
     /// Sets the cursor and converts the passed value to a batch used by the
     /// iterators.
     fn set_cursor_and_get_batch<T: FromRedisValue>(

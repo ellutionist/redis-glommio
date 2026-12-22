@@ -211,6 +211,61 @@ impl Pipeline {
         from_owned_redis_value(value.extract_error()?)
     }
 
+    #[cfg(feature = "glommio-comp")]
+    async fn execute_pipelined_local_async<C>(&self, con: &mut C) -> RedisResult<Value>
+    where
+        C: crate::aio::LocalConnectionLike,
+    {
+        // As the pipeline is not a transaction, the pipeline's commands got executed as is, and we
+        // can grab the results one by one (offset 0, and count is the commands' length).
+        let value = con
+            .req_packed_commands(self, 0, self.commands.len())
+            .await?;
+        self.make_pipeline_results(value)
+    }
+
+    #[cfg(feature = "glommio-comp")]
+    async fn execute_transaction_local_async<C>(&self, con: &mut C) -> RedisResult<Value>
+    where
+        C: crate::aio::LocalConnectionLike,
+    {
+        // As the pipeline is a transaction pipeline, a `MULTI` got inserted in the beginning, and
+        // an `EXEC` added at the end. The `MULTI` received an `Ok` response. The individual
+        // commands received `QUEUED` responses. And the proper results of the commands are in the
+        // response to `EXEC` (A Redis Array of the results of the individual commands in the
+        // pipeline). So when getting the result, we skip straight to `EXEC`'s result (offset is
+        // length + 1), and only extract the result of the `EXEC` (count is 1).
+        let mut resp = con
+            .req_packed_commands(self, self.commands.len() + 1, 1)
+            .await?;
+        match resp.pop() {
+            Some(Value::Nil) => Ok(Value::Nil),
+            Some(Value::Array(items)) => self.make_pipeline_results(items),
+            _ => Err((
+                ErrorKind::ResponseError,
+                "Invalid response when parsing multi response",
+            )
+                .into()),
+        }
+    }
+
+    /// Async version of `query`.
+    #[inline]
+    #[cfg(feature = "glommio-comp")]
+    pub async fn query_local_async<T: FromRedisValue>(
+        &self,
+        con: &mut impl crate::aio::LocalConnectionLike,
+    ) -> RedisResult<T> {
+        let value = if self.commands.is_empty() {
+            return from_owned_redis_value(Value::Array(vec![]));
+        } else if self.transaction_mode {
+            self.execute_transaction_local_async(con).await?
+        } else {
+            self.execute_pipelined_local_async(con).await?
+        };
+        from_owned_redis_value(value.extract_error()?)
+    }
+
     /// This is a shortcut to `query()` that does not return a value and
     /// will fail the task if the query of the pipeline fails.
     ///

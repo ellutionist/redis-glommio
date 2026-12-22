@@ -109,7 +109,7 @@ async fn execute_connection_pipeline<T>(
 where
     T: Sink<Vec<u8>, Error = RedisError>,
     T: Stream<Item = RedisResult<Value>>,
-    T: Unpin + Send + 'static,
+    T: Unpin + 'static,
 {
     let count = pipeline.len();
     if count == 0 {
@@ -134,7 +134,7 @@ pub(super) async fn setup_connection<T>(
 where
     T: Sink<Vec<u8>, Error = RedisError>,
     T: Stream<Item = RedisResult<Value>>,
-    T: Unpin + Send + 'static,
+    T: Unpin + 'static,
 {
     if execute_connection_pipeline(
         codec,
@@ -289,3 +289,9 @@ async fn get_socket_addrs(host: &str, port: u16) -> RedisResult<Vec<SocketAddr>>
         Ok(socket_addrs)
     }
 }
+
+/// Glommio executor-local multiplexed connections.
+#[cfg(feature = "glommio-comp")]
+pub mod glommio;
+#[cfg(feature = "glommio-comp")]
+pub use self::glommio::{GlommioMultiplexedConnection, LocalConnectionLike};

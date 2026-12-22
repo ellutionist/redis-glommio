@@ -357,7 +357,7 @@ impl Pipeline {
     where
         T: Sink<Vec<u8>, Error = RedisError>,
         T: Stream<Item = RedisResult<Value>>,
-        T: Unpin + Send + 'static,
+        T: Unpin + 'static,
     {
         const BUFFER_SIZE: usize = 50;
         let (sender, mut receiver) = mpsc::channel(BUFFER_SIZE);
@@ -456,7 +456,7 @@ impl MultiplexedConnection {
         stream: C,
     ) -> RedisResult<(Self, impl Future<Output = ()>)>
     where
-        C: Unpin + AsyncRead + AsyncWrite + Send + 'static,
+        C: Unpin + AsyncRead + AsyncWrite + 'static,
     {
         Self::new_with_response_timeout(connection_info, stream, None).await
     }
@@ -469,7 +469,7 @@ impl MultiplexedConnection {
         response_timeout: Option<std::time::Duration>,
     ) -> RedisResult<(Self, impl Future<Output = ()>)>
     where
-        C: Unpin + AsyncRead + AsyncWrite + Send + 'static,
+        C: Unpin + AsyncRead + AsyncWrite + 'static,
     {
         Self::new_with_config(
             connection_info,
@@ -490,7 +490,7 @@ impl MultiplexedConnection {
         config: AsyncConnectionConfig,
     ) -> RedisResult<(Self, impl Future<Output = ()>)>
     where
-        C: Unpin + AsyncRead + AsyncWrite + Send + 'static,
+        C: Unpin + AsyncRead + AsyncWrite + 'static,
     {
         let mut codec = ValueCodec::default().framed(stream);
         if config.push_sender.is_some() {
